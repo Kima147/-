@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子排布与周期表位置分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.92);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(90deg, #1a237e, #283593, #303f9f);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        .input-section {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            margin: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .output-section {
+            flex: 2;
+            min-width: 300px;
+            padding: 20px;
+            margin: 10px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1a237e;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #c5cae9;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+        }
+        input:focus {
+            border-color: #3949ab;
+            box-shadow: 0 0 0 3px rgba(57, 73, 171, 0.2);
+            outline: none;
+        }
+        button {
+            background: linear-gradient(90deg, #1a237e, #3949ab);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            background: linear-gradient(90deg, #3949ab, #1a237e);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .result-card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #3949ab;
+        }
+        .result-title {
+            font-size: 1.3rem;
+            color: #1a237e;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .result-content {
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        .highlight {
+            color: #d32f2f;
+            font-weight: 600;
+        }
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+        .element-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .info-box {
+            flex: 1;
+            min-width: 150px;
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+        }
+        .info-label {
+            font-size: 0.9rem;
+            color: #546e7a;
+        }
+        .info-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1a237e;
+            margin-top: 5px;
+        }
+        .examples {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #546e7a;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: white;
+            margin-top: 20px;
+        }
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            .input-section, .output-section {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>电子排布与周期表位置分析</h1>
+            <p class="subtitle">输入原子序数，获取详细的电子组态和周期表信息</p>
+        </header>
+        
+        <div class="content">
+            <div class="input-section">
+                <div class="form-group">
+                    <label for="atomicNumber">原子序数 (1-118):</label>
+                    <input type="number" id="atomicNumber" min="1" max="118" value="26" placeholder="输入1-118之间的整数">
+                </div>
+                <button id="analyzeBtn">分析元素</button>
+                
+                <div class="examples">
+                    <p>示例: 1(氢), 6(碳), 11(钠), 17(氯), 26(铁), 29(铜), 53(碘), 79(金)</p>
+                </div>
+            </div>
+            
+            <div class="output-section">
+                <div class="element-info">
+                    <div class="info-box">
+                        <div class="info-label">元素符号</div>
+                        <div class="info-value" id="symbol">Fe</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">元素名称</div>
+                        <div class="info-value" id="name">铁</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">周期</div>
+                        <div class="info-value" id="period">4</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">族</div>
+                        <div class="info-value" id="group">VIIIB</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">区</div>
+                        <div class="info-value" id="block">d</div>
+                    </div>
+                </div>
+                
+                <div class="result-card">
+                    <h3 class="result-title">电子组态</h3>
+                    <div class="result-content">
+                        <p>完整电子组态: <span id="fullConfig" class="highlight">1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁶</span></p>
+                        <p>简化电子组态: <span id="shortConfig" class="highlight">[Ar] 4s² 3d⁶</span></p>
+                    </div>
+                </div>
+                
+                <div class="result-card">
+                    <h3 class="result-title">电负性趋势</h3>
+                    <div class="chart-container">
+                        <canvas id="electronegativityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>电子排布与周期表位置分析工具 &copy; 2023</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const atomicNumberInput = document.getElementById('atomicNumber');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            // 元素数据
+            const elements = {
+                1: { symbol: 'H', name: '氢', period: 1, group: 'IA', block: 's', electronegativity: 2.20 },
+                2: { symbol: 'He', name: '氦', period: 1, group: 'VIIIA', block: 's', electronegativity: null },
+                3: { symbol: 'Li', name: '锂', period: 2, group: 'IA', block: 's', electronegativity: 0.98 },
+                4: { symbol: 'Be', name: '铍', period: 2, group: 'IIA', block: 's', electronegativity: 1.57 },
+                5: { symbol: 'B', name: '硼', period: 2, group: 'IIIA', block: 'p', electronegativity: 2.04 },
+                6: { symbol: 'C', name: '碳', period: 2, group: 'IVA', block: 'p', electronegativity: 2.55 },
+                7: { symbol: 'N', name: '氮', period: 2, group: 'VA', block: 'p', electronegativity: 3.04 },
+                8: { symbol: 'O', name: '氧', period: 2, group: 'VIA', block: 'p', electronegativity: 3.44 },
+                9: { symbol: 'F', name: '氟', period: 2, group: 'VIIA', block: 'p', electronegativity: 3.98 },
+                10: { symbol: 'Ne', name: '氖', period: 2, group: 'VIIIA', block: 'p', electronegativity: null },
+                11: { symbol: 'Na', name: '钠', period: 3, group: 'IA', block: 's', electronegativity: 0.93 },
+                12: { symbol: 'Mg', name: '镁', period: 3, group: 'IIA', block: 's', electronegativity: 1.31 },
+                13: { symbol: 'Al', name: '铝', period: 3, group: 'IIIA', block: 'p', electronegativity: 1.61 },
+                14: { symbol: 'Si', name: '硅', period: 3, group: 'IVA', block: 'p', electronegativity: 1.90 },
+                15: { symbol: 'P', name: '磷', period: 3, group: 'VA', block: 'p', electronegativity: 2.19 },
+                16: { symbol: 'S', name: '硫', period: 3, group: 'VIA', block: 'p', electronegativity: 2.58 },
+                17: { symbol: 'Cl', name: '氯', period: 3, group: 'VIIA', block: 'p', electronegativity: 3.16 },
+                18: { symbol: 'Ar', name: '氩', period: 3, group: 'VIIIA', block: 'p', electronegativity: null },
+                19: { symbol: 'K', name: '钾', period: 4, group: 'IA', block: 's', electronegativity: 0.82 },
+                20: { symbol: 'Ca', name: '钙', period: 4, group: 'IIA', block: 's', electronegativity: 1.00 },
+                21: { symbol: 'Sc', name: '钪', period: 4, group: 'IIIB', block: 'd', electronegativity: 1.36 },
+                22: { symbol: 'Ti', name: '钛', period: 4, group: 'IVB', block: 'd', electronegativity: 1.54 },
+                23: { symbol: 'V', name: '钒', period: 4, group: 'VB', block: 'd', electronegativity: 1.63 },
+                24: { symbol: 'Cr', name: '铬', period: 4, group: 'VIB', block: 'd', electronegativity: 1.66 },
+                25: { symbol: 'Mn', name: '锰', period: 4, group: 'VIIB', block: 'd', electronegativity: 1.55 },
+                26: { symbol: 'Fe', name: '铁', period: 4, group: 'VIIIB', block: 'd', electronegativity: 1.83 },
+                27: { symbol: 'Co', name: '钴', period: 4, group: 'VIIIB', block: 'd', electronegativity: 1.88 },
+                28: { symbol: 'Ni', name: '镍', period: 4, group: 'VIIIB', block: 'd', electronegativity: 1.91 },
+                29: { symbol: 'Cu', name: '铜', period: 4, group: 'IB', block: 'd', electronegativity: 1.90 },
+                30: { symbol: 'Zn', name: '锌', period: 4, group: 'IIB', block: 'd', electronegativity: 1.65 },
+                31: { symbol: 'Ga', name: '镓', period: 4, group: 'IIIA', block: 'p', electronegativity: 1.81 },
+                32: { symbol: 'Ge', name: '锗', period: 4, group: 'IVA', block: 'p', electronegativity: 2.01 },
+                33: { symbol: 'As', name: '砷', period: 4, group: 'VA', block: 'p', electronegativity: 2.18 },
+                34: { symbol: 'Se', name: '硒', period: 4, group: 'VIA', block: 'p', electronegativity: 2.55 },
+                35: { symbol: 'Br', name: '溴', period: 4, group: 'VIIA', block: 'p', electronegativity: 2.96 },
+                36: { symbol: 'Kr', name: '氪', period: 4, group: 'VIIIA', block: 'p', electronegativity: 3.00 },
+                53: { symbol: 'I', name: '碘', period: 5, group: 'VIIA', block: 'p', electronegativity: 2.66 },
+                79: { symbol: 'Au', name: '金', period: 6, group: 'IB', block: 'd', electronegativity: 2.54 }
+            };
+            
+            // 电子排布数据
+            const electronConfigs = {
+                1: { full: '1s¹', short: '1s¹' },
+                2: { full: '1s²', short: '1s²' },
+                3: { full: '1s² 2s¹', short: '[He] 2s¹' },
+                4: { full: '1s² 2s²', short: '[He] 2s²' },
+                5: { full: '1s² 2s² 2p¹', short: '[He] 2s² 2p¹' },
+                6: { full: '1s² 2s² 2p²', short: '[He] 2s² 2p²' },
+                7: { full: '1s² 2s² 2p³', short: '[He] 2s² 2p³' },
+                8: { full: '1s² 2s² 2p⁴', short: '[He] 2s² 2p⁴' },
+                9: { full: '1s² 2s² 2p⁵', short: '[He] 2s² 2p⁵' },
+                10: { full: '1s² 2s² 2p⁶', short: '[He] 2s² 2p⁶' },
+                11: { full: '1s² 2s² 2p⁶ 3s¹', short: '[Ne] 3s¹' },
+                12: { full: '1s² 2s² 2p⁶ 3s²', short: '[Ne] 3s²' },
+                13: { full: '1s² 2s² 2p⁶ 3s² 3p¹', short: '[Ne] 3s² 3p¹' },
+                14: { full: '1s² 2s² 2p⁶ 3s² 3p²', short: '[Ne] 3s² 3p²' },
+                15: { full: '1s² 2s² 2p⁶ 3s² 3p³', short: '[Ne] 3s² 3p³' },
+                16: { full: '1s² 2s² 2p⁶ 3s² 3p⁴', short: '[Ne] 3s² 3p⁴' },
+                17: { full: '1s² 2s² 2p⁶ 3s² 3p⁵', short: '[Ne] 3s² 3p⁵' },
+                18: { full: '1s² 2s² 2p⁶ 3s² 3p⁶', short: '[Ne] 3s² 3p⁶' },
+                19: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹', short: '[Ar] 4s¹' },
+                20: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s²', short: '[Ar] 4s²' },
+                21: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹', short: '[Ar] 4s² 3d¹' },
+                22: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d²', short: '[Ar] 4s² 3d²' },
+                23: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d³', short: '[Ar] 4s² 3d³' },
+                24: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹ 3d⁵', short: '[Ar] 4s¹ 3d⁵' },
+                25: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁵', short: '[Ar] 4s² 3d⁵' },
+                26: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁶', short: '[Ar] 4s² 3d⁶' },
+                27: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁷', short: '[Ar] 4s² 3d⁷' },
+                28: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁸', short: '[Ar] 4s² 3d⁸' },
+                29: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹ 3d¹⁰', short: '[Ar] 4s¹ 3d¹⁰' },
+                30: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰', short: '[Ar] 4s² 3d¹⁰' },
+                31: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p¹', short: '[Ar] 4s² 3d¹⁰ 4p¹' },
+                32: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p²', short: '[Ar] 4s² 3d¹⁰ 4p²' },
+                33: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p³', short: '[Ar] 4s² 3d¹⁰ 4p³' },
+                34: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁴', short: '[Ar] 4s² 3d¹⁰ 4p⁴' },
+                35: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁵', short: '[Ar] 4s² 3d¹⁰ 4p⁵' },
+                36: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁶', short: '[Ar] 4s² 3d¹⁰ 4p⁶' },
+                53: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁶ 5s² 4d¹⁰ 5p⁵', short: '[Kr] 5s² 4d¹⁰ 5p⁵' },
+                79: { full: '1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁶ 5s² 4d¹⁰ 5p⁶ 6s¹ 4f¹⁴ 5d¹⁰', short: '[Xe] 6s¹ 4f¹⁴ 5d¹⁰' }
+            };
+            
+            // 初始化图表
+            let electronegativityChart = null;
+            
+            // 分析按钮点击事件
+            analyzeBtn.addEventListener('click', analyzeElement);
+            atomicNumberInput.addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    analyzeElement();
+                }
+            });
+            
+            // 初始加载时分析默认元素
+            analyzeElement();
+            
+            function analyzeElement() {
+                const atomicNumber = parseInt(atomicNumberInput.value);
+                
+                if (isNaN(atomicNumber) || atomicNumber < 1 || atomicNumber > 118) {
+                    alert('请输入1-118之间的有效原子序数！');
+                    return;
+                }
+                
+                // 获取元素数据
+                const element = elements[atomicNumber];
+                const config = electronConfigs[atomicNumber];
+                
+                if (!element || !config) {
+                    alert('该元素的数据暂未收录，请尝试其他原子序数。');
+                    return;
+                }
+                
+                // 更新元素信息
+                document.getElementById('symbol').textContent = element.symbol;
+                document.getElementById('name').textContent = element.name;
+                document.getElementById('period').textContent = element.period;
+                document.getElementById('group').textContent = element.group;
+                document.getElementById('block').textContent = element.block;
+                document.getElementById('fullConfig').textContent = config.full;
+                document.getElementById('shortConfig').textContent = config.short;
+                
+                // 更新电负性趋势图
+                updateElectronegativityChart(atomicNumber, element);
+            }
+            
+            function updateElectronegativityChart(atomicNumber, element) {
+                const ctx = document.getElementById('electronegativityChart').getContext('2d');
+                
+                // 如果图表已存在，先销毁
+                if (electronegativityChart) {
+                    electronegativityChart.destroy();
+                }
+                
+                // 获取同周期元素的电负性数据
+                const period = element.period;
+                const periodElements = Object.entries(elements)
+                    .filter(([key, value]) => value.period === period && value.electronegativity !== null)
+                    .sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+                
+                const labels = periodElements.map(item => item[1].symbol);
+                const data = periodElements.map(item => item[1].electronegativity);
+                const currentElementIndex = periodElements.findIndex(item => parseInt(item[0]) === atomicNumber);
+                
+                // 创建背景颜色数组
+                const backgroundColors = labels.map((_, index) => {
+                    return index === currentElementIndex ? 'rgba(220, 53, 69, 0.7)' : 'rgba(57, 73, 171, 0.5)';
+                });
+                
+                // 创建边框颜色数组
+                const borderColors = labels.map((_, index) => {
+                    return index === currentElementIndex ? 'rgba(220, 53, 69, 1)' : 'rgba(57, 73, 171, 1)';
+                });
+                
+                // 创建图表
+                electronegativityChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '电负性',
+                            data: data,
+                            backgroundColor: backgroundColors,
+                            borderColor: borderColors,
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: '电负性 (鲍林标度)'
+                                },
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: '元素符号'
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        },
+                        plugins: {
+                   
